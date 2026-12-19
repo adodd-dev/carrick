@@ -34,3 +34,9 @@ focused on local file transfers. Follow our [code of conduct](CODE_OF_CONDUCT.md
 
 The [review guide](docs/review.md) explains what happens before a squash
 merge. If a review leads to changes, push them to the same branch.
+
+## Licence
+
+Please contribute only work you have the right to share under both the
+[MIT licence](LICENSE) and the [Apache License 2.0](LICENSE-APACHE).
+People using the project can choose either licence.
