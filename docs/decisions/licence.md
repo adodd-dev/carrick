@@ -1,4 +1,4 @@
-# 0002. Offer MIT or Apache 2.0
+# Offer MIT or Apache 2.0
 
 Accepted on 19 December 2026.
 
@@ -6,7 +6,7 @@ The project started under MIT. We want the engine to be usable as a
 Rust library, including in projects that prefer the explicit patent
 terms in Apache 2.0.
 
-Keep the original [MIT text](../../LICENSE) and offer the
+Keep the original [MIT text](../../LICENSE-MIT) and offer the
 [Apache License 2.0](../../LICENSE-APACHE) as a second option. Anyone
 using the project may choose either. Use `MIT OR Apache-2.0` for the
 Cargo licence field.

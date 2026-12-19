@@ -12,7 +12,7 @@ If the problem could put someone's files or privacy at risk, follow
 the [security policy](SECURITY.md) instead.
 
 Agree on the scope before starting a large change. Keep the first release
-focused on local file transfers. Follow our [code of conduct](code-of-conduct.md).
+focused on local file transfers. Follow our [code of conduct](CODE-OF-CONDUCT.md).
 
 ## Make a change
 
@@ -37,5 +37,5 @@ review leads to changes, push them to the same branch.
 ## Licence
 
 Please contribute only work you have the right to share under both the
-[MIT licence](LICENSE) and the [Apache License 2.0](LICENSE-APACHE).
+[MIT licence](../LICENSE-MIT) and the [Apache License 2.0](../LICENSE-APACHE).
 People using the project can choose either licence.
