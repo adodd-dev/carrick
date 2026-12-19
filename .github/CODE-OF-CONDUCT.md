@@ -1,6 +1,6 @@
 # Code of conduct
 
-Everyone taking part in Carrick's issues, pull requests and other
+Everyone taking part in Skiet's issues, pull requests and other
 project discussions should be able to ask questions and disagree safely.
 
 Explain what you think could go wrong and give an example. Critique the

@@ -1,6 +1,6 @@
 # Reporting a security problem
 
-[Report a vulnerability privately on GitHub](https://github.com/adodd-dev/carrick/security/advisories/new).
+[Report a vulnerability privately on GitHub](https://github.com/adodd-dev/skiet/security/advisories/new).
 You can also open the repository's **Security** tab and select
 **Report a vulnerability**. Please keep the details out of public issues,
 pull requests and screenshots.
