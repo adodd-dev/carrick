@@ -1,8 +1,7 @@
 # Contributing to Carrick
 
 Carrick is in planning. You can help now by finding a missing case in
-the [requirements](docs/prd.md), checking the [Windows setup](docs/windows.md)
-or improving a confusing explanation.
+the [requirements](docs/prd.md) or improving a confusing explanation.
 
 ## Start with an issue
 
