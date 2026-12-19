@@ -189,7 +189,7 @@ These numbers are starting points. If one turns out to be unrealistic, change it
 
 What lives where, so nothing gets scattered:
 
-- `README.md`: what Carrick is, status, install, how to build
+- `README.md`: what Carrick does, current status and where to download releases
 - `docs/review.md`: how to hand over work and review a change
 - `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`
 - `CHANGELOG.md`: added with the first release
