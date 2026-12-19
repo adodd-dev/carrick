@@ -182,6 +182,24 @@ These numbers are starting points. If one turns out to be unrealistic, change it
 - Bigger decisions get a short note in `docs/adr/` that says what we picked, what else we looked at and why.
 - Security problems are reported privately through GitHub's private vulnerability reporting, as described in `SECURITY.md`.
 - I'm writing the core engine myself (discovery, chunking, resume state, protocol messages, pairing). AI tools can explain things, review and write boilerplate, but nothing gets merged that I can't explain.
+- I'm the only author. AI tools never commit, push, open PRs or comment on GitHub under their own name, and never add Co-Authored-By lines, "Generated with" footers or any other credit to commits, PRs, issues, code or docs. I make every commit and PR myself.
+- AI tools explain as they go. I'm still learning git, Rust and the tooling, so every step comes with what to click or type, what it does and why, one step at a time. New terms get a one-line explanation the first time they come up. When there's a choice, they say what they'd pick and why.
+
+## Repo layout
+
+What lives where, so nothing gets scattered:
+
+- `README.md`: what Carrick is, status, install, how to build
+- `AGENTS.md`: rules for AI assistants (`CLAUDE.md` imports it)
+- `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`
+- `CHANGELOG.md`: added with the first release
+- `docs/prd.md`: this document
+- `docs/protocol.md`: the protocol spec
+- `docs/security.md`: the threat model
+- `docs/design/`: brand, design system and screen designs
+- `docs/adr/`: decision records, numbered (`0001-tech-stack.md`)
+- `.github/`: issue and PR templates, CI workflows
+- Code folders are decided with the tech stack.
 
 ## Timeline
 
