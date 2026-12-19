@@ -183,6 +183,7 @@ These numbers are starting points. If one turns out to be unrealistic, change it
 - Security problems are reported privately through GitHub's private vulnerability reporting, as described in `SECURITY.md`.
 - I'm writing the core engine myself (discovery, chunking, resume state, protocol messages, pairing). Nothing gets merged that I can't explain.
 - Keep local settings and working notes out of Git. Follow the review process in `docs/review.md`.
+- The project is available under MIT or Apache-2.0, at the user's choice. See [the licence decision](adr/0002-project-licence.md).
 
 ## Repo layout
 
@@ -244,7 +245,6 @@ Longer term: 20 or more outside contributors with merged PRs within a year, and 
 
 - Tech stack and architecture. Requirements: one engine shared by the app and the CLI, kept separate from the UI so a UI crash doesn't kill a transfer. It must build on all three desktop systems, meet the quality bar and be workable in RustRover on Windows. Rust for the engine is the current plan. The UI toolkit and networking library are open.
 - Release tooling (what generates the changelog and drafts the release).
-- Licence: confirm MIT, or switch to MIT/Apache-2.0 before outside contributions start.
 - Whether to sign macOS and Windows builds for 0.1.0, or ship unsigned with clear install notes.
 - Translation setup.
 - Test machines: at least two, ideally on different systems.
