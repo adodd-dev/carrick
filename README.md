@@ -2,6 +2,8 @@
 
 Local file transfers for Windows, macOS and Linux, designed to pick up where they left off.
 
+[Website](https://adodd-dev.github.io/skiet-site/) · [Website source](https://github.com/adodd-dev/skiet-site)
+
 ## Downloads
 
 **No installer is available yet.** The first test builds will appear on
