@@ -1,11 +1,11 @@
-# Contributing to Carrick
+# Contributing to Skiet
 
-Carrick is in planning. You can help now by suggesting a use case or
+Skiet is in planning. You can help now by suggesting a use case or
 improving a confusing explanation.
 
 ## Start with an issue
 
-Search the [issue list](https://github.com/adodd-dev/carrick/issues)
+Search the [issue list](https://github.com/adodd-dev/skiet/issues)
 before opening a new one. For a bug, explain what happened and how to
 reproduce it. For a feature, describe the problem and who it affects.
 If the problem could put someone's files or privacy at risk, follow
