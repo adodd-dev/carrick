@@ -24,8 +24,8 @@ We're building Carrick around that moment.
   end-to-end encryption, without an account or an internet connection.
 
 [Follow the first alpha](https://github.com/adodd-dev/carrick/milestone/1)
-or [suggest a use case](https://github.com/adodd-dev/carrick/issues/new/choose).
+or [suggest a use case](https://github.com/adodd-dev/carrick/issues/new).
 
 ## Licence
 
-Choose either the [MIT licence](LICENSE) or the [Apache License 2.0](LICENSE-APACHE).
+Choose either the [MIT licence](LICENSE-MIT) or the [Apache License 2.0](LICENSE-APACHE).
