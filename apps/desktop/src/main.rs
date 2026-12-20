@@ -33,13 +33,35 @@ fn main() {
                 cx.update(|cx| match result {
                     Ok(_) => cx.activate(true),
                     Err(error) => {
-                        eprintln!("Could not open Skiet: {error}");
+                        report_startup_error(&format!(
+                            "Could not open the Skiet window.\n\n{error}"
+                        ));
                         cx.quit();
                     }
                 });
             })
             .detach();
         });
+}
+
+#[cfg(windows)]
+fn report_startup_error(message: &str) {
+    use windows::{
+        Win32::UI::WindowsAndMessaging::{MB_ICONERROR, MB_OK, MessageBoxW},
+        core::{HSTRING, w},
+    };
+
+    // There is no console or GPUI window to display the error.
+    // SAFETY: both strings are null-terminated and live until the dialog closes.
+    let text = HSTRING::from(message);
+    unsafe {
+        MessageBoxW(None, &text, w!("Skiet"), MB_OK | MB_ICONERROR);
+    }
+}
+
+#[cfg(not(windows))]
+fn report_startup_error(message: &str) {
+    eprintln!("{message}");
 }
 
 struct Desktop {

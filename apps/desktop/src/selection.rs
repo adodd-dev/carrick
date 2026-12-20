@@ -26,6 +26,9 @@ pub fn inspect(paths: Vec<PathBuf>) -> Batch {
                 }
                 Err(_) => return Err((path, "Could not read file information")),
             };
+            if metadata.is_symlink() {
+                return Err((path, "This is a link. Choose the original file"));
+            }
             if metadata.is_dir() {
                 return Err((path, "Choose files inside this folder"));
             }
@@ -90,6 +93,21 @@ pub fn size_label(bytes: u128) -> String {
 mod tests {
     use super::*;
     use std::fs;
+
+    #[cfg(unix)]
+    #[test]
+    fn links_direct_people_to_the_original_file() -> std::io::Result<()> {
+        let dir = tempfile::tempdir()?;
+        let original = dir.path().join("original");
+        let link = dir.path().join("link");
+        fs::write(&original, b"contents")?;
+        std::os::unix::fs::symlink(&original, &link)?;
+        let mut list = Selection::default();
+        list.add(inspect(vec![link, original]));
+        assert_eq!(list.files.len(), 1);
+        assert!(list.skipped[0].1.contains("original"));
+        Ok(())
+    }
 
     #[test]
     fn queued_batches_keep_all_the_skip_reasons() -> std::io::Result<()> {
