@@ -29,16 +29,13 @@ fn main() {
                 cx.new(|cx| Desktop::new(window, cx))
             });
             cx.spawn(async move |cx| {
-                let result = opening.await;
-                cx.update(|cx| match result {
-                    Ok(_) => cx.activate(true),
-                    Err(error) => {
-                        report_startup_error(&format!(
-                            "Could not open the Skiet window.\n\n{error}"
-                        ));
-                        cx.quit();
-                    }
-                });
+                if let Err(error) = opening.await {
+                    // A native dialog can dispatch more events. Leave the app free to handle them.
+                    report_startup_error(&format!("Could not open the Skiet window.\n\n{error}"));
+                    cx.update(|cx| cx.quit());
+                } else {
+                    cx.update(|cx| cx.activate(true));
+                }
             })
             .detach();
         });
