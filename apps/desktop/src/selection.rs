@@ -32,6 +32,13 @@ pub fn inspect(paths: Vec<PathBuf>) -> Batch {
             if !metadata.is_file() {
                 return Err((path, "Choose a regular file"));
             }
+            // Metadata can be visible even when another program denies reads.
+            let Ok(file) = fs::File::open(&path) else {
+                return Err((path, "Could not open this file"));
+            };
+            let Ok(metadata) = file.metadata() else {
+                return Err((path, "Could not read file information"));
+            };
             let Ok(canonical) = fs::canonicalize(&path) else {
                 return Err((path, "Could not resolve the file path"));
             };
@@ -46,7 +53,6 @@ pub fn inspect(paths: Vec<PathBuf>) -> Batch {
 
 impl Selection {
     pub fn add(&mut self, batch: Batch) {
-        self.skipped.clear();
         let mut seen: HashSet<_> = self.files.iter().map(|f| f.canonical.clone()).collect();
         for result in batch {
             match result {
@@ -84,6 +90,35 @@ pub fn size_label(bytes: u128) -> String {
 mod tests {
     use super::*;
     use std::fs;
+
+    #[test]
+    fn queued_batches_keep_all_the_skip_reasons() -> std::io::Result<()> {
+        let dir = tempfile::tempdir()?;
+        let mut list = Selection::default();
+        list.add(inspect(vec![dir.path().into()]));
+        list.add(inspect(vec![dir.path().join("missing")]));
+        assert_eq!(list.skipped.len(), 2);
+        Ok(())
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn skips_a_file_locked_against_reading() -> std::io::Result<()> {
+        use std::os::windows::fs::OpenOptionsExt;
+
+        let dir = tempfile::tempdir()?;
+        let path = dir.path().join("locked");
+        fs::write(&path, b"private")?;
+        let _guard = fs::OpenOptions::new()
+            .read(true)
+            .share_mode(0)
+            .open(&path)?;
+        let mut list = Selection::default();
+        list.add(inspect(vec![path]));
+        assert!(list.files.is_empty());
+        assert_eq!(list.skipped.len(), 1);
+        Ok(())
+    }
 
     #[test]
     fn sizes_use_decimal_units_without_rounding_small_files_to_zero() {

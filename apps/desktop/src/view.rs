@@ -1,5 +1,5 @@
 use gpui_kit::{
-    component::{Theme, ThemeMode, button::*},
+    component::{Theme, ThemeMode, button::*, scroll::ScrollableElement as _, tooltip::Tooltip},
     prelude::*,
     *,
 };
@@ -82,6 +82,9 @@ impl Desktop {
                 "Add files"
             })
             .custom(style)
+            .bg(colors.ink)
+            .h(px(38.))
+            .px_4()
             .tab_stop(true)
             .track_focus(&self.choose_focus)
             .on_click(cx.listener(|this, _, _, cx| this.choose(cx)))
@@ -112,10 +115,12 @@ impl Desktop {
             .unwrap_or_default();
         let focused = self.list_focus.is_focused(window) && self.cursor == index;
         let label = format!("{name}, {detail}, {parent}");
+        let location = path.display().to_string();
         div()
             .id(("file", index))
             .role(Role::ListBoxOption)
             .aria_label(label)
+            .tooltip(move |window, cx| Tooltip::new(location.clone()).build(window, cx))
             .aria_position_in_set(index + 1)
             .aria_size_of_set(self.count())
             .aria_selected(focused)
@@ -188,11 +193,16 @@ impl Desktop {
                 .child(heading(title)).child(self.choose_button(colors, cx)))
             .child(div().id("files").flex_1().min_h_0().border_t_1().border_color(colors.line)
                 .track_focus(&self.list_focus).role(Role::ListBox).aria_label(title)
-                .aria_description("Use the arrow keys to review files. Delete removes a selected file from the list.")
+                .aria_description(if self.skipped {
+                    "Use the arrow keys to review why files were skipped."
+                } else {
+                    "Use the arrow keys to review files. Delete removes a selected file from the list."
+                })
                 .on_key_down(cx.listener(Self::navigate))
                 .child(uniform_list("rows", self.count(), cx.processor(move |this, range: std::ops::Range<usize>, window, cx| {
                     range.map(|i| this.row(i, colors, window, cx).into_any_element()).collect::<Vec<_>>()
-                })).size_full().track_scroll(&self.scroll)))
+                })).size_full().track_scroll(&self.scroll))
+                .vertical_scrollbar(&self.scroll))
     }
 
     fn footer(&self, colors: Palette, cx: &Context<Self>) -> impl IntoElement {
@@ -301,7 +311,7 @@ impl Render for Desktop {
                 .child(
                     div()
                         .text_color(colors.muted)
-                        .child("Review names and sizes before sending."),
+                        .child("Check names and sizes. Files stay on this computer."),
                 )
                 .child(self.choose_button(colors, cx))
                 .into_any_element()

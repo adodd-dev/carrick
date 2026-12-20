@@ -25,11 +25,20 @@ fn main() {
                 }),
                 ..Default::default()
             };
-            gpui_kit::open_window(options, cx, |window, cx| {
+            let opening = gpui_kit::open_window(options, cx, |window, cx| {
                 cx.new(|cx| Desktop::new(window, cx))
+            });
+            cx.spawn(async move |cx| {
+                let result = opening.await;
+                cx.update(|cx| match result {
+                    Ok(_) => cx.activate(true),
+                    Err(error) => {
+                        eprintln!("Could not open Skiet: {error}");
+                        cx.quit();
+                    }
+                });
             })
-            .detach_and_log_err(cx);
-            cx.activate(true);
+            .detach();
         });
 }
 
@@ -51,8 +60,13 @@ impl Desktop {
     fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
         let choose_focus = cx.focus_handle().tab_stop(true);
         window.focus(&choose_focus, cx);
-        cx.observe_window_appearance(window, |_, _, cx| cx.notify())
-            .detach();
+        cx.observe_window_appearance(window, |this, window, cx| {
+            if this.dark.is_none() {
+                component::Theme::sync_system_appearance(Some(window), cx);
+                cx.notify();
+            }
+        })
+        .detach();
         Self {
             selection: Selection::default(),
             queued: Vec::new(),
@@ -105,17 +119,30 @@ impl Desktop {
             self.queued.extend(paths);
             return;
         }
+        self.selection.skipped.clear();
+        if self.skipped {
+            self.show_list(false);
+        }
         self.checking = true;
         cx.notify();
+        self.check_batch(paths, cx);
+    }
+
+    fn check_batch(&self, paths: Vec<PathBuf>, cx: &mut Context<Self>) {
         let task = cx.background_spawn(async move { selection::inspect(paths) });
         cx.spawn(async move |this, cx| {
             let files = task.await;
             let _ = this.update(cx, |this, cx| {
-                this.checking = false;
                 this.selection.add(files);
-                this.show_list(this.selection.files.is_empty());
-                let queued = std::mem::take(&mut this.queued);
-                this.enqueue(queued, cx);
+                if this.queued.is_empty() {
+                    this.checking = false;
+                    if this.selection.files.is_empty() {
+                        this.show_list(true);
+                    }
+                } else {
+                    let queued = std::mem::take(&mut this.queued);
+                    this.check_batch(queued, cx);
+                }
                 cx.notify();
             });
         })
