@@ -1,0 +1,13 @@
+[package]
+name = "skiet"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+gpui-kit = { version = "=1.0.0", default-features = false, features = ["gpui-pre", "component", "x11"] }
+
+[dev-dependencies]
+gpui-kit = { version = "=1.0.0", default-features = false, features = ["test-support"] }
+tempfile = "=3.27.0"
