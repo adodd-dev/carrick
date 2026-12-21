@@ -1,4 +1,5 @@
 use gpui_kit::{
+    base::Disableable,
     component::{Theme, ThemeMode, button::*, scroll::ScrollableElement as _, tooltip::Tooltip},
     prelude::*,
     *,
@@ -374,20 +375,32 @@ impl Render for Desktop {
 
         let nav = div().flex().gap_2().items_center();
         match &self.page {
-            Page::Files(_) => {
-                header = header.child(
-                    nav.child(current_section("Files"))
-                        .when_some(self.device_button(cx), |nav, button| nav.child(button)),
-                );
+            Page::Files(device) => {
+                let label = if device.is_some() {
+                    "This computer"
+                } else {
+                    "Retry setup"
+                };
+                let settings = header_button("device", label, cx).on_click(cx.listener(
+                    |this, _, window, cx| match &this.page {
+                        Page::Files(Some(device)) => this.edit_device(device.clone(), window, cx),
+                        Page::Files(None) => this.load_device(window, cx),
+                        _ => {}
+                    },
+                ));
+                header = header.child(nav.child(current_section("Files")).child(settings));
             }
             Page::Setup(device) if device.name.is_some() => {
-                header =
-                    header.child(
-                        nav.child(header_button("back", "Files", cx).on_click(
-                            cx.listener(|this, _, window, cx| this.cancel_edit(window, cx)),
-                        ))
-                        .child(current_section("This computer")),
-                    );
+                header = header.child(
+                    nav.child(
+                        header_button("back", "Files", cx)
+                            .disabled(self.saving)
+                            .on_click(
+                                cx.listener(|this, _, window, cx| this.cancel_edit(window, cx)),
+                            ),
+                    )
+                    .child(current_section("This computer")),
+                );
             }
             _ => {}
         }

@@ -111,26 +111,6 @@ impl Desktop {
         .detach();
     }
 
-    pub(super) fn device_button(&self, cx: &Context<Self>) -> Option<Button> {
-        let Page::Files(device) = &self.page else {
-            return None;
-        };
-        let label = if device.is_some() {
-            "This computer"
-        } else {
-            "Retry setup"
-        };
-        Some(
-            super::header_button("device", label, cx).on_click(cx.listener(
-                |this, _, window, cx| match &this.page {
-                    Page::Files(Some(device)) => this.edit_device(device.clone(), window, cx),
-                    Page::Files(None) => this.load_device(window, cx),
-                    _ => {}
-                },
-            )),
-        )
-    }
-
     pub(super) fn setup(
         &self,
         colors: Palette,
