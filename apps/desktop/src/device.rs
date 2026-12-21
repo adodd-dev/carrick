@@ -97,7 +97,9 @@ impl Device {
 
     pub fn fingerprint(&self) -> String {
         Sha256::digest(self.public)[..12]
-            .chunks_exact(2)
+            .as_chunks::<2>()
+            .0
+            .iter()
             .map(|pair| format!("{:02X}{:02X}", pair[0], pair[1]))
             .collect::<Vec<_>>()
             .join(" ")
@@ -213,5 +215,17 @@ impl Store {
         file.persist(self.dir.join("device"))
             .map_err(|_| Error::Disk)?;
         Ok(())
+    }
+}
+
+#[cfg(test)]
+pub fn test_device(path: &std::path::Path) -> Device {
+    test_store(path).open().unwrap()
+}
+
+#[cfg(test)]
+impl Device {
+    pub fn reopen(&self) -> Self {
+        self.store.open().unwrap()
     }
 }

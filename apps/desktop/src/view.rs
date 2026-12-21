@@ -4,7 +4,9 @@ use gpui_kit::{
     *,
 };
 
-use crate::{Desktop, selection::size_label};
+use crate::{Desktop, Page, selection::size_label};
+
+mod setup;
 
 #[derive(Clone, Copy)]
 struct Palette {
@@ -59,6 +61,7 @@ fn logo() -> impl IntoElement {
 fn heading(text: &'static str) -> impl IntoElement {
     div()
         .id("title")
+        .test_support()
         .role(Role::Heading)
         .aria_level(1)
         .aria_label(text)
@@ -68,24 +71,34 @@ fn heading(text: &'static str) -> impl IntoElement {
 }
 
 impl Desktop {
-    fn choose_button(&self, colors: Palette, cx: &Context<Self>) -> Button {
+    fn primary(
+        id: &'static str,
+        label: &'static str,
+        colors: Palette,
+        cx: &Context<Self>,
+    ) -> Button {
         let style = ButtonCustomVariant::new(cx)
             .color(colors.ink)
             .foreground(colors.paper)
             .hover(colors.muted)
             .active(colors.ink)
             .shadow(false);
-        Button::new("choose")
-            .label(if self.selection.files.is_empty() {
-                "Choose files"
-            } else {
-                "Add files"
-            })
+        Button::new(id)
+            .label(label)
             .custom(style)
             .bg(colors.ink)
             .h(px(38.))
             .px_4()
             .tab_stop(true)
+    }
+
+    fn choose_button(&self, colors: Palette, cx: &Context<Self>) -> Button {
+        let label = if self.selection.files.is_empty() {
+            "Choose files"
+        } else {
+            "Add files"
+        };
+        Self::primary("choose", label, colors, cx)
             .track_focus(&self.choose_focus)
             .on_click(cx.listener(|this, _, _, cx| this.choose(cx)))
     }
@@ -284,21 +297,40 @@ impl Render for Desktop {
                 ),
             )
             .child(
-                Button::new("theme")
-                    .ghost()
-                    .label(mode)
-                    .tab_stop(true)
-                    .on_click(cx.listener(move |this, _, window, cx| {
-                        this.dark = (dark == system_dark).then_some(!dark);
-                        let mode = if dark {
-                            ThemeMode::Light
-                        } else {
-                            ThemeMode::Dark
-                        };
-                        Theme::change(mode, Some(window), cx);
-                        cx.notify();
-                    })),
+                div()
+                    .flex()
+                    .items_center()
+                    .gap_2()
+                    .when_some(self.device_button(cx), |row, button| row.child(button))
+                    .child(
+                        Button::new("theme")
+                            .ghost()
+                            .label(mode)
+                            .tab_stop(true)
+                            .on_click(cx.listener(move |this, _, window, cx| {
+                                this.dark = (dark == system_dark).then_some(!dark);
+                                let mode = if dark {
+                                    ThemeMode::Light
+                                } else {
+                                    ThemeMode::Dark
+                                };
+                                Theme::change(mode, Some(window), cx);
+                                cx.notify();
+                            })),
+                    ),
             );
+        let root = div()
+            .id("desktop")
+            .flex()
+            .flex_col()
+            .size_full()
+            .bg(colors.paper)
+            .text_color(colors.ink)
+            .text_size(px(15.))
+            .child(header);
+        if !matches!(self.page, Page::Files(_)) {
+            return root.child(self.setup(colors, window, cx));
+        }
         let content = if self.count() == 0 {
             div()
                 .flex()
@@ -326,39 +358,30 @@ impl Render for Desktop {
             None
         };
 
-        div()
-            .id("desktop")
-            .flex()
-            .flex_col()
-            .size_full()
-            .bg(colors.paper)
-            .text_color(colors.ink)
-            .text_size(px(15.))
-            .on_key_down(cx.listener(|this, ev: &KeyDownEvent, _, cx| {
-                if ev.keystroke.key == "o" && ev.keystroke.modifiers.secondary(cx) {
-                    this.choose(cx);
-                }
-            }))
-            .drag_over::<ExternalPaths>(move |s, _, _, _| {
-                s.bg(colors.subtle).border_2().border_color(colors.ink)
-            })
-            .on_drop(cx.listener(|this, paths: &ExternalPaths, _, cx| {
-                this.enqueue(paths.paths().to_vec(), cx)
-            }))
-            .child(header)
-            .child(content)
-            .when_some(notice, |el, message| {
-                el.child(
-                    div()
-                        .id("notice")
-                        .role(Role::Status)
-                        .aria_label(message)
-                        .px_6()
-                        .py_2()
-                        .text_color(colors.muted)
-                        .child(message),
-                )
-            })
-            .child(self.footer(colors, cx))
+        root.on_key_down(cx.listener(|this, ev: &KeyDownEvent, _, cx| {
+            if ev.keystroke.key == "o" && ev.keystroke.modifiers.secondary(cx) {
+                this.choose(cx);
+            }
+        }))
+        .drag_over::<ExternalPaths>(move |s, _, _, _| {
+            s.bg(colors.subtle).border_2().border_color(colors.ink)
+        })
+        .on_drop(cx.listener(|this, paths: &ExternalPaths, _, cx| {
+            this.enqueue(paths.paths().to_vec(), cx)
+        }))
+        .child(content)
+        .when_some(notice, |el, message| {
+            el.child(
+                div()
+                    .id("notice")
+                    .role(Role::Status)
+                    .aria_label(message)
+                    .px_6()
+                    .py_2()
+                    .text_color(colors.muted)
+                    .child(message),
+            )
+        })
+        .child(self.footer(colors, cx))
     }
 }

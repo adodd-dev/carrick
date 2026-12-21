@@ -127,3 +127,101 @@ fn a_mixed_drop_separates_skipped_paths_from_the_total(cx: &mut TestAppContext) 
     })
     .unwrap();
 }
+
+#[gpui_kit::test]
+fn first_launch_and_rename_keep_the_fingerprint_and_selected_files(cx: &mut TestAppContext) {
+    let dir = tempfile::tempdir().unwrap();
+    let device = crate::device::test_device(dir.path());
+    let label = format!("Device fingerprint {}", device.fingerprint());
+    let copy = device.clone();
+    let select_all = if cx.update(|cx| cx.platform_info().is_mac()) {
+        "cmd-a"
+    } else {
+        "ctrl-a"
+    };
+    cx.update(gpui_kit::init);
+    let handle = cx.open_window(size(px(480.), px(360.)), |window, cx| {
+        let view = cx.new(|cx| {
+            let mut desktop = Desktop::new(window, cx);
+            desktop.edit_device(copy, window, cx);
+            desktop
+        });
+        Root::new(view, window, cx)
+    });
+    cx.update_window(handle.into(), |_, window, cx| {
+        window.render_frame(cx);
+        assert_eq!(window.find("title").label(), Some("Welcome to Skiet"));
+        assert_eq!(window.find("fingerprint").label(), Some(label.as_str()));
+        window.press(select_all, cx);
+        window.press("backspace", cx);
+        window.press("enter", cx);
+    })
+    .unwrap();
+    cx.run_until_parked();
+    cx.update_window(handle.into(), |_, window, cx| {
+        window.render_frame(cx);
+        assert_eq!(
+            window.find("problem").label(),
+            Some("Enter a name with 1 to 32 characters on one line.")
+        );
+        window.input("Office", cx);
+        window.press("enter", cx);
+    })
+    .unwrap();
+    cx.run_until_parked();
+    cx.update_window(handle.into(), |_, window, cx| {
+        window.render_frame(cx);
+        window.click("choose", cx);
+    })
+    .unwrap();
+    let file = dir.path().join("notes.txt");
+    std::fs::write(&file, b"notes").unwrap();
+    cx.simulate_path_prompt_response(|_| Some(vec![file]));
+    cx.run_until_parked();
+    cx.update_window(handle.into(), |_, window, cx| {
+        window.render_frame(cx);
+        window.click("device", cx);
+        assert_eq!(window.find("title").label(), Some("This computer"));
+        assert_eq!(window.find("fingerprint").label(), Some(label.as_str()));
+        window.press(select_all, cx);
+        window.input("Discard", cx);
+        window.click("cancel", cx);
+        assert_eq!(device.reopen().name.as_deref(), Some("Office"));
+        window.click("device", cx);
+        window.press(select_all, cx);
+        window.input("Desk", cx);
+        window.click("save", cx);
+    })
+    .unwrap();
+    cx.run_until_parked();
+    cx.update_window(handle.into(), |_, window, cx| {
+        window.render_frame(cx);
+        assert_eq!(window.find("summary").label(), Some("1 file, 5 B"));
+        window.click("device", cx);
+        assert_eq!(window.find("fingerprint").label(), Some(label.as_str()));
+    })
+    .unwrap();
+    assert_eq!(device.reopen().name.as_deref(), Some("Desk"));
+}
+
+#[gpui_kit::test]
+fn locked_credentials_still_allow_local_file_review(cx: &mut TestAppContext) {
+    cx.update(gpui_kit::init);
+    let handle = cx.open_window(size(px(480.), px(360.)), |window, cx| {
+        let view = cx.new(|cx| {
+            let mut desktop = Desktop::new(window, cx);
+            desktop.page = crate::Page::Problem(crate::device::Error::Locked);
+            desktop
+        });
+        Root::new(view, window, cx)
+    });
+    cx.update_window(handle.into(), |_, window, cx| {
+        window.render_frame(cx);
+        assert_eq!(window.find("retry").label(), Some("Try again"));
+        window.click("local", cx);
+        assert_eq!(window.find("device").label(), Some("Retry setup"));
+        window.click("choose", cx);
+    })
+    .unwrap();
+    assert!(cx.did_prompt_for_paths());
+}

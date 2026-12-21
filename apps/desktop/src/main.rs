@@ -9,6 +9,8 @@ mod view;
 use gpui_kit::{prelude::*, *};
 use std::path::PathBuf;
 
+use component::input::{InputEvent, InputState};
+use device::Device;
 use selection::Selection;
 
 fn main() {
@@ -27,7 +29,11 @@ fn main() {
                 ..Default::default()
             };
             let opening = gpui_kit::open_window(options, cx, |window, cx| {
-                cx.new(|cx| Desktop::new(window, cx))
+                cx.new(|cx| {
+                    let mut desktop = Desktop::new(window, cx);
+                    desktop.load_device(window, cx);
+                    desktop
+                })
             });
             cx.spawn(async move |cx| {
                 if let Err(error) = opening.await {
@@ -62,7 +68,18 @@ fn report_startup_error(message: &str) {
     eprintln!("{message}");
 }
 
+enum Page {
+    Loading,
+    Problem(device::Error),
+    Setup(Device),
+    Files(Option<Device>),
+}
+
 struct Desktop {
+    page: Page,
+    name: Entity<InputState>,
+    saving: bool,
+    save_error: Option<device::Error>,
     selection: Selection,
     queued: Vec<PathBuf>,
     checking: bool,
@@ -87,7 +104,26 @@ impl Desktop {
             }
         })
         .detach();
+        let name = cx.new(|cx| InputState::new(window, cx));
+        cx.subscribe_in(
+            &name,
+            window,
+            |this, _, event: &InputEvent, window, cx| match event {
+                InputEvent::PressEnter { .. } => this.save_device(window, cx),
+                InputEvent::Focus | InputEvent::Blur => cx.notify(),
+                InputEvent::Change if this.save_error == Some(device::Error::Name) => {
+                    this.save_error = None;
+                    cx.notify();
+                }
+                _ => {}
+            },
+        )
+        .detach();
         Self {
+            page: Page::Files(None),
+            name,
+            saving: false,
+            save_error: None,
             selection: Selection::default(),
             queued: Vec::new(),
             checking: false,
