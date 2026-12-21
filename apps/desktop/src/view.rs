@@ -1,4 +1,5 @@
 use gpui_kit::{
+    base::Disableable,
     component::{Theme, ThemeMode, button::*, scroll::ScrollableElement as _, tooltip::Tooltip},
     prelude::*,
     *,
@@ -21,41 +22,75 @@ impl Palette {
     fn new(dark: bool) -> Self {
         let tone = |light, night| Hsla::from(rgb(if dark { night } else { light }));
         Self {
-            paper: tone(0xffffff, 0x1b1b1b),
-            ink: tone(0x191919, 0xfafafa),
-            muted: tone(0x525252, 0xcccccc),
-            line: tone(0xe4e4e4, 0x393939),
-            subtle: tone(0xf6f6f6, 0x272727),
+            paper: tone(0xffffff, 0x171b23),
+            ink: tone(0x141820, 0xf5f7fa),
+            muted: tone(0x465161, 0xc1c9d5),
+            line: tone(0xdfe3e9, 0x343c4a),
+            subtle: tone(0xf5f6f8, 0x202631),
         }
     }
 }
 
-// Same three folds as the website mark, in its original 32-unit grid.
-fn logo() -> impl IntoElement {
+fn header_button(id: &'static str, label: &'static str, cx: &Context<Desktop>) -> Button {
+    let foreground = Hsla::from(rgb(0xe2e7ef));
+    let style = ButtonCustomVariant::new(cx)
+        .color(rgb(0x131720).into())
+        .foreground(foreground)
+        .hover(rgb(0x303847).into())
+        .hover_foreground(rgb(0xffffff).into())
+        .active(rgb(0x3d4757).into())
+        .shadow(false);
+    Button::new(id)
+        .label(label)
+        .custom(style)
+        .text_color(foreground)
+        .rounded(px(7.))
+        .tab_stop(true)
+}
+
+fn current_section(title: &'static str) -> impl IntoElement {
+    div()
+        .id("section")
+        .role(Role::Label)
+        .aria_value(format!("{title}, current section"))
+        .flex()
+        .items_center()
+        .px_3()
+        .h(px(32.))
+        .rounded(px(7.))
+        .bg(rgb(0x303847))
+        .text_size(px(14.))
+        .font_weight(FontWeight::MEDIUM)
+        .child(title)
+}
+
+fn file_icon(color: Hsla, side: f32) -> impl IntoElement {
     canvas(
         |_, _, _| (),
-        |bounds, _, window, _| {
-            let origin = bounds.origin;
-            let unit = bounds.size.width / 32.;
-            let at = |x: f32, y: f32| origin + point(unit * x, unit * y);
-            for (color, left, top, bottom_left, bottom) in [
-                (0x3fdcf2, 11., 2., 1., 12.),
-                (0x6d56ff, 1., 12., 11., 20.),
-                (0xff693f, 11., 20., 1., 30.),
-            ] {
-                let mut path = PathBuilder::fill();
-                path.move_to(at(left, top));
-                path.line_to(at(left + 20., top));
-                path.line_to(at(bottom_left + 20., bottom));
-                path.line_to(at(bottom_left, bottom));
-                path.close();
-                if let Ok(path) = path.build() {
-                    window.paint_path(path, rgb(color));
-                }
+        move |bounds, _, window, _| {
+            let unit = bounds.size.width / 24.;
+            let at = |x: f32, y: f32| bounds.origin + point(unit * x, unit * y);
+            let mut path = PathBuilder::stroke(px(1.5));
+            path.move_to(at(5., 2.));
+            path.line_to(at(14., 2.));
+            path.line_to(at(19., 7.));
+            path.line_to(at(19., 22.));
+            path.line_to(at(5., 22.));
+            path.close();
+            path.move_to(at(14., 2.));
+            path.line_to(at(14., 7.));
+            path.line_to(at(19., 7.));
+            path.move_to(at(8., 12.));
+            path.line_to(at(16., 12.));
+            path.move_to(at(8., 16.));
+            path.line_to(at(13., 16.));
+            if let Ok(path) = path.build() {
+                window.paint_path(path, color);
             }
         },
     )
-    .size(px(26.))
+    .size(px(side))
+    .flex_shrink_0()
 }
 
 fn heading(text: &'static str) -> impl IntoElement {
@@ -65,7 +100,7 @@ fn heading(text: &'static str) -> impl IntoElement {
         .role(Role::Heading)
         .aria_level(1)
         .aria_label(text)
-        .text_size(px(27.))
+        .text_size(px(29.))
         .font_weight(FontWeight::SEMIBOLD)
         .child(text)
 }
@@ -87,7 +122,8 @@ impl Desktop {
             .label(label)
             .custom(style)
             .bg(colors.ink)
-            .h(px(38.))
+            .rounded(px(8.))
+            .h(px(40.))
             .px_4()
             .tab_stop(true)
     }
@@ -99,6 +135,11 @@ impl Desktop {
             "Add files"
         };
         Self::primary("choose", label, colors, cx)
+            .tooltip(if cfg!(target_os = "macos") {
+                "Choose files (Cmd+O)"
+            } else {
+                "Choose files (Ctrl+O)"
+            })
             .track_focus(&self.choose_focus)
             .on_click(cx.listener(|this, _, _, cx| this.choose(cx)))
     }
@@ -140,9 +181,13 @@ impl Desktop {
             .flex()
             .items_center()
             .gap_3()
-            .h(px(68.))
+            .h(if window.viewport_size().height < px(420.) {
+                px(51.)
+            } else {
+                px(60.)
+            })
             .w_full()
-            .px_3()
+            .px_2()
             .border_b_1()
             .border_color(colors.line)
             .hover(move |style| style.bg(colors.subtle))
@@ -160,6 +205,7 @@ impl Desktop {
                     cx.notify();
                 }),
             )
+            .child(file_icon(colors.muted, 21.))
             .child(
                 div()
                     .flex()
@@ -169,18 +215,26 @@ impl Desktop {
                     .child(
                         div()
                             .truncate()
+                            .text_ellipsis_middle()
                             .font_weight(FontWeight::MEDIUM)
                             .child(name.clone()),
                     )
                     .child(
                         div()
                             .truncate()
+                            .text_ellipsis_start()
                             .text_color(colors.muted)
                             .text_size(px(13.))
                             .child(parent),
                     ),
             )
-            .child(div().flex_shrink_0().text_color(colors.muted).child(detail))
+            .child(
+                div()
+                    .flex_shrink_0()
+                    .text_size(px(14.))
+                    .text_color(colors.muted)
+                    .child(detail),
+            )
             .when(!self.skipped, |row| {
                 row.child(
                     Button::new(SharedString::from(format!("remove-{index}")))
@@ -250,6 +304,26 @@ impl Desktop {
                     .font_weight(FontWeight::MEDIUM)
                     .child(summary),
             )
+            .when(skipped == 0, |bar| {
+                if let Page::Files(Some(device)) = &self.page {
+                    let name = device.display_name();
+                    bar.child(
+                        div()
+                            .id("local-name")
+                            .role(Role::Label)
+                            .aria_value(format!("This computer: {name}"))
+                            .test_support()
+                            .ml_4()
+                            .min_w_0()
+                            .truncate()
+                            .text_size(px(14.))
+                            .text_color(colors.muted)
+                            .child(name),
+                    )
+                } else {
+                    bar
+                }
+            })
             .when(skipped > 0, |bar| {
                 bar.child(
                     Button::new("skipped")
@@ -279,46 +353,71 @@ impl Render for Desktop {
         let dark = self.dark.unwrap_or(system_dark);
         let colors = Palette::new(dark);
         let mode = if dark { "Light mode" } else { "Dark mode" };
-        let header = div()
+        let mut header = div()
             .flex()
             .items_center()
-            .justify_between()
+            .gap_5()
             .h(px(60.))
             .flex_shrink_0()
-            .border_b_1()
-            .border_color(colors.line)
             .px_6()
-            .child(
-                div().flex().items_center().gap_2().child(logo()).child(
-                    div()
-                        .text_size(px(21.))
-                        .font_weight(FontWeight::SEMIBOLD)
-                        .child("Skiet"),
-                ),
-            )
+            .bg(rgb(0x131720))
+            .text_color(rgb(0xf5f7fa))
             .child(
                 div()
-                    .flex()
-                    .items_center()
-                    .gap_2()
-                    .when_some(self.device_button(cx), |row, button| row.child(button))
-                    .child(
-                        Button::new("theme")
-                            .ghost()
-                            .label(mode)
-                            .tab_stop(true)
-                            .on_click(cx.listener(move |this, _, window, cx| {
-                                this.dark = (dark == system_dark).then_some(!dark);
-                                let mode = if dark {
-                                    ThemeMode::Light
-                                } else {
-                                    ThemeMode::Dark
-                                };
-                                Theme::change(mode, Some(window), cx);
-                                cx.notify();
-                            })),
-                    ),
+                    .id("wordmark")
+                    .role(Role::Label)
+                    .aria_value("Skiet")
+                    .test_support()
+                    .font_family("Geist Pixel Square")
+                    .text_size(px(26.))
+                    .child("Skiet"),
             );
+
+        let nav = div().flex().gap_2().items_center();
+        match &self.page {
+            Page::Files(device) => {
+                let label = if device.is_some() {
+                    "This computer"
+                } else {
+                    "Retry setup"
+                };
+                let settings = header_button("device", label, cx).on_click(cx.listener(
+                    |this, _, window, cx| match &this.page {
+                        Page::Files(Some(device)) => this.edit_device(device.clone(), window, cx),
+                        Page::Files(None) => this.load_device(window, cx),
+                        _ => {}
+                    },
+                ));
+                header = header.child(nav.child(current_section("Files")).child(settings));
+            }
+            Page::Setup(device) if device.name.is_some() => {
+                header = header.child(
+                    nav.child(
+                        header_button("back", "Files", cx)
+                            .disabled(self.saving)
+                            .on_click(
+                                cx.listener(|this, _, window, cx| this.cancel_edit(window, cx)),
+                            ),
+                    )
+                    .child(current_section("This computer")),
+                );
+            }
+            _ => {}
+        }
+        let header = header
+            .child(div().flex_1())
+            .child(header_button("theme", mode, cx).on_click(cx.listener(
+                move |this, _, window, cx| {
+                    this.dark = (dark == system_dark).then_some(!dark);
+                    let mode = if dark {
+                        ThemeMode::Light
+                    } else {
+                        ThemeMode::Dark
+                    };
+                    Theme::change(mode, Some(window), cx);
+                    cx.notify();
+                },
+            )));
         let root = div()
             .id("desktop")
             .flex()
@@ -339,6 +438,7 @@ impl Render for Desktop {
                 .items_center()
                 .justify_center()
                 .gap_4()
+                .child(file_icon(colors.muted, 36.))
                 .child(heading("Drop files here"))
                 .child(
                     div()

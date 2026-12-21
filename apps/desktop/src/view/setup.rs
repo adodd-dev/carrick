@@ -111,28 +111,6 @@ impl Desktop {
         .detach();
     }
 
-    pub(super) fn device_button(&self, cx: &Context<Self>) -> Option<Button> {
-        let Page::Files(device) = &self.page else {
-            return None;
-        };
-        let label = if device.is_some() {
-            "This computer"
-        } else {
-            "Retry setup"
-        };
-        Some(
-            Button::new("device")
-                .ghost()
-                .label(label)
-                .tab_stop(true)
-                .on_click(cx.listener(|this, _, window, cx| match &this.page {
-                    Page::Files(Some(device)) => this.edit_device(device.clone(), window, cx),
-                    Page::Files(None) => this.load_device(window, cx),
-                    _ => {}
-                })),
-        )
-    }
-
     pub(super) fn setup(
         &self,
         colors: Palette,
@@ -143,7 +121,7 @@ impl Desktop {
             .flex()
             .flex_col()
             .w_full()
-            .max_w(px(384.))
+            .max_w(px(448.))
             .gap_3()
             .py_4()
             .flex_shrink_0();
@@ -207,7 +185,7 @@ impl Desktop {
             Page::Setup(device) => {
                 let first = device.name.is_none();
                 let caption = if first {
-                    "Welcome to Skiet"
+                    "Set up this computer"
                 } else {
                     "This computer"
                 };
@@ -232,7 +210,7 @@ impl Desktop {
                                 Input::new(&self.name)
                                     .id("name")
                                     .aria_label("Computer name, up to 32 characters")
-                                    .h(px(38.))
+                                    .h(px(42.))
                                     .disabled(self.saving)
                                     .focus_bordered(false)
                                     .when(focus, |input| input.border_2())
@@ -243,7 +221,7 @@ impl Desktop {
                                     hint.child(alert(Error::Name))
                                 } else {
                                     hint.text_color(colors.muted)
-                                        .child("Other people will see this name on your network.")
+                                        .child("Nearby computers will see this name in Skiet.")
                                 }
                             })),
                     )
@@ -322,7 +300,7 @@ impl Desktop {
             }))
     }
 
-    fn cancel_edit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn cancel_edit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if let Page::Setup(device) = &self.page
             && device.name.is_some()
             && !self.saving

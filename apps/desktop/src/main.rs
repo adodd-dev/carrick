@@ -18,6 +18,12 @@ fn main() {
         .with_quit_mode(QuitMode::LastWindowClosed)
         .run(|cx| {
             gpui_kit::init(cx);
+            // Only the wordmark uses this face. The system font remains the fallback.
+            let _ = cx
+                .text_system()
+                .add_fonts(vec![std::borrow::Cow::Borrowed(include_bytes!(
+                    "../assets/geist-pixel-square.ttf"
+                ))]);
             let bounds = Bounds::centered(None, size(px(780.), px(550.)), cx);
             let options = WindowOptions {
                 window_bounds: Some(WindowBounds::Windowed(bounds)),

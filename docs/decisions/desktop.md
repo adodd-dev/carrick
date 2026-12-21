@@ -3,7 +3,9 @@
 Use GPUI Kit for the first desktop window. It draws directly on the
 desktop, provides keyboard controls and accessibility information, and
 can open the system file picker. The window follows the system theme
-until someone switches it. The Skiet mark is the only colour accent.
+until someone switches it. The header uses the name Skiet in Geist Pixel Square.
+Keep the folded symbol for the app icon. Use the system font for
+controls and file names.
 
 Keep the desktop package in `apps/desktop`. Cargo manages the packages
 together in one workspace. Keep file selection separate from drawing the
