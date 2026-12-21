@@ -150,7 +150,8 @@ fn first_launch_and_rename_keep_the_fingerprint_and_selected_files(cx: &mut Test
     });
     cx.update_window(handle.into(), |_, window, cx| {
         window.render_frame(cx);
-        assert_eq!(window.find("title").label(), Some("Welcome to Skiet"));
+        assert_eq!(window.find("wordmark").value(), Some("Skiet"));
+        assert_eq!(window.find("title").label(), Some("Set up this computer"));
         assert_eq!(window.find("fingerprint").value(), Some(label.as_str()));
         window.press(select_all, cx);
         window.press("backspace", cx);
@@ -171,6 +172,10 @@ fn first_launch_and_rename_keep_the_fingerprint_and_selected_files(cx: &mut Test
     cx.run_until_parked();
     cx.update_window(handle.into(), |_, window, cx| {
         window.render_frame(cx);
+        assert_eq!(
+            window.find("local-name").value(),
+            Some("This computer: Office")
+        );
         window.click("choose", cx);
     })
     .unwrap();
@@ -188,6 +193,9 @@ fn first_launch_and_rename_keep_the_fingerprint_and_selected_files(cx: &mut Test
         window.click("cancel", cx);
         assert_eq!(device.reopen().name.as_deref(), Some("Office"));
         window.click("device", cx);
+        window.click("back", cx);
+        assert_eq!(window.find("summary").label(), Some("1 file, 5 B"));
+        window.click("device", cx);
         window.press(select_all, cx);
         window.input("Desk", cx);
         window.click("save", cx);
@@ -197,6 +205,10 @@ fn first_launch_and_rename_keep_the_fingerprint_and_selected_files(cx: &mut Test
     cx.update_window(handle.into(), |_, window, cx| {
         window.render_frame(cx);
         assert_eq!(window.find("summary").label(), Some("1 file, 5 B"));
+        assert_eq!(
+            window.find("local-name").value(),
+            Some("This computer: Desk")
+        );
         window.click("device", cx);
         assert_eq!(window.find("fingerprint").value(), Some(label.as_str()));
     })
