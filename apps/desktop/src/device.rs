@@ -7,6 +7,10 @@ use std::{
 };
 
 use ed25519_dalek::SigningKey;
+use icu_properties::{
+    CodePointSetData,
+    props::{BidiControl, DefaultIgnorableCodePoint},
+};
 use keyring_core::{CredentialStore, Entry};
 use sha2::{Digest, Sha256};
 use zeroize::Zeroizing;
@@ -26,6 +30,8 @@ pub enum Error {
     Name,
 }
 
+const PROFILE_VERSION: &[u8] = b"Skiet 1\n";
+
 type Profile = ([u8; 32], Option<String>);
 
 struct Store {
@@ -40,8 +46,12 @@ pub struct Device {
     pub name: Option<String>,
 }
 
+pub fn data_folder() -> Option<PathBuf> {
+    dirs::data_local_dir().map(|dir| dir.join("Skiet"))
+}
+
 pub fn load() -> Result<Device, Error> {
-    let dir = dirs::data_local_dir().ok_or(Error::Disk)?.join("Skiet");
+    let dir = data_folder().ok_or(Error::Disk)?;
     let entry = system_entry("Skiet").map_err(|_| Error::Locked)?;
     Arc::new(Store { dir, entry }).open()
 }
@@ -73,10 +83,18 @@ fn test_store(path: &std::path::Path) -> Arc<Store> {
 
 fn validate(name: &str) -> Result<&str, Error> {
     let name = name.trim();
-    if name.is_empty()
-        || name.chars().count() > 32
+    let invisible = CodePointSetData::new::<DefaultIgnorableCodePoint>();
+    let direction = CodePointSetData::new::<BidiControl>();
+    // Some writing systems need joiners between letters. Keep those while
+    // rejecting names made entirely of spaces and invisible characters.
+    if name.chars().count() > 32
+        || !name
+            .chars()
+            .any(|c| !c.is_whitespace() && !invisible.contains(c))
         || name.chars().any(|c| {
-            c.is_control() || matches!(c, '\u{2028}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
+            c.is_control()
+                || direction.contains(c)
+                || matches!(c, '\u{200b}' | '\u{feff}' | '\u{2028}' | '\u{2029}')
         })
     {
         return Err(Error::Name);
@@ -187,7 +205,7 @@ impl Store {
         Ok(public)
     }
 
-    // The first 32 bytes are the full public key. The rest is the UTF-8 name,
+    // The version precedes the 32-byte public key and the UTF-8 name,
     // empty until setup finishes. The fingerprint is only a display label.
     fn profile(&self) -> Result<Option<Profile>, Error> {
         let file = match File::open(self.dir.join("device")) {
@@ -196,9 +214,10 @@ impl Store {
             Err(_) => return Err(Error::Disk),
         };
         let mut bytes = Vec::new();
-        file.take(32 + 32 * 4 + 1)
+        file.take(PROFILE_VERSION.len() as u64 + 32 + 32 * 4 + 1)
             .read_to_end(&mut bytes)
             .map_err(|_| Error::Disk)?;
+        let bytes = bytes.strip_prefix(PROFILE_VERSION).ok_or(Error::Profile)?;
         let (public, rest) = bytes.split_first_chunk::<32>().ok_or(Error::Profile)?;
         let name = std::str::from_utf8(rest).map_err(|_| Error::Profile)?;
         if !name.is_empty() && validate(name) != Ok(name) {
@@ -209,6 +228,7 @@ impl Store {
 
     fn write_profile(&self, public: &[u8; 32], name: &str) -> Result<(), Error> {
         let mut file = tempfile::NamedTempFile::new_in(&self.dir).map_err(|_| Error::Disk)?;
+        file.write_all(PROFILE_VERSION).map_err(|_| Error::Disk)?;
         file.write_all(public).map_err(|_| Error::Disk)?;
         file.write_all(name.as_bytes()).map_err(|_| Error::Disk)?;
         file.as_file().sync_all().map_err(|_| Error::Disk)?;

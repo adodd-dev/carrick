@@ -11,6 +11,7 @@ ed25519-dalek = "=3.0.0"
 gethostname = "=1.1.0"
 getrandom = "=0.4.4"
 gpui-kit = { version = "=1.0.0", default-features = false, features = ["gpui-pre", "component", "x11"] }
+icu_properties = { version = "=2.4.0", default-features = false, features = ["compiled_data"] }
 keyring-core = "=1.1.0"
 sha2 = "=0.11.3"
 tempfile = "=3.27.0"

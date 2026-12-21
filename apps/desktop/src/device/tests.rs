@@ -83,3 +83,32 @@ fn recover_an_interrupted_first_launch_and_refuse_a_broken_profile() {
     assert!(matches!(store.open(), Err(Error::Profile)));
     assert_eq!(std::fs::read_to_string(&profile).unwrap(), "truncated");
 }
+
+#[test]
+fn invisible_names_and_direction_overrides_are_rejected() {
+    for name in [
+        "\u{200b}",
+        "\u{feff}",
+        "\u{200c}\u{200d}",
+        "A\u{061c}B",
+        "x\u{200f}",
+        "A\u{200b}B",
+    ] {
+        assert_eq!(validate(name), Err(Error::Name));
+    }
+    assert_eq!(validate("मेरा लैपटॉप"), Ok("मेरा लैपटॉप"));
+    assert_eq!(validate("میز کار"), Ok("میز کار"));
+}
+
+#[test]
+fn unknown_profile_versions_are_left_untouched() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = test_store(dir.path());
+    store.open().unwrap();
+    let profile = dir.path().join("device");
+    let mut bytes = std::fs::read(&profile).unwrap();
+    bytes[0] ^= 1;
+    std::fs::write(&profile, &bytes).unwrap();
+    assert!(matches!(store.open(), Err(Error::Profile)));
+    assert_eq!(std::fs::read(profile).unwrap(), bytes);
+}

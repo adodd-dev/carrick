@@ -6369,6 +6369,7 @@ dependencies = [
  "gethostname",
  "getrandom 0.4.4",
  "gpui-kit",
+ "icu_properties",
  "keyring-core",
  "sha2",
  "tempfile",

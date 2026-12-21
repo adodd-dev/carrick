@@ -14,19 +14,19 @@ fn message(error: Error) -> &'static str {
     match error {
         Error::Busy => "Another Skiet window is updating this computer. Try again in a moment.",
         Error::Locked => {
-            "Check that your system credential store is running and unlocked, then try again."
+            "Unlock your credential store and allow Skiet to access it, then try again."
         }
         Error::Key => {
-            "The saved key is missing or different. Restore the original key from a backup and try again."
+            "The key is missing or different. Check your system credential store or restore the original key from a backup. Skiet has kept your profile."
         }
         Error::Profile => {
-            "The device profile is damaged. Restore the Skiet data folder from a backup and try again."
+            "Skiet can’t read this profile. Check your app version or restore the device file from a backup."
         }
         Error::Disk => {
             "Check free space and write access to the Skiet data folder, then try again."
         }
         Error::Random => "Skiet couldn’t create a device key. Restart this computer and try again.",
-        Error::Changed => "The device profile changed in another window. Reopen Skiet to load it.",
+        Error::Changed => "Another window changed this profile. Reload to use the saved name.",
         Error::Name => "Enter a name with 1 to 32 characters on one line.",
     }
 }
@@ -42,15 +42,17 @@ impl Desktop {
                 let _ = this.update(cx, |this, cx| match result {
                     Ok(device) if device.name.is_none() => this.edit_device(device, window, cx),
                     Ok(device) => this.show_files(Some(device), window, cx),
-                    Err(error) => {
-                        this.page = Page::Problem(error);
-                        window.focus(&this.choose_focus, cx);
-                        cx.notify();
-                    }
+                    Err(error) => this.problem(error, window, cx),
                 });
             });
         })
         .detach();
+    }
+
+    fn problem(&mut self, error: Error, window: &mut Window, cx: &mut Context<Self>) {
+        self.page = Page::Problem(error);
+        window.focus(&self.choose_focus, cx);
+        cx.notify();
     }
 
     pub(crate) fn edit_device(
@@ -94,6 +96,9 @@ impl Desktop {
                     this.saving = false;
                     match result {
                         Ok(device) => this.show_files(Some(device), window, cx),
+                        Err(error @ (Error::Changed | Error::Profile | Error::Key)) => {
+                            this.problem(error, window, cx)
+                        }
                         Err(error) => {
                             this.save_error = Some(error);
                             this.name.update(cx, |input, cx| input.focus(window, cx));
@@ -153,17 +158,41 @@ impl Desktop {
             Page::Problem(error) => panel
                 .child(heading("Setup needs attention"))
                 .child(alert(*error))
+                .when(matches!(error, Error::Profile | Error::Key), |panel| {
+                    panel.child(
+                        div().flex().child(
+                            Button::new("folder")
+                                .ghost()
+                                .label("Show data folder")
+                                .tab_stop(true)
+                                .on_click(|_, _, cx| {
+                                    if let Some(dir) = device::data_folder() {
+                                        cx.reveal_path(&dir);
+                                    }
+                                }),
+                        ),
+                    )
+                })
                 .child(
                     div()
                         .flex()
                         .gap_2()
                         .items_center()
                         .child(
-                            Self::primary("retry", "Try again", colors, cx)
-                                .track_focus(&self.choose_focus)
-                                .on_click(
-                                    cx.listener(|this, _, window, cx| this.load_device(window, cx)),
-                                ),
+                            Self::primary(
+                                "retry",
+                                if *error == Error::Changed {
+                                    "Reload"
+                                } else {
+                                    "Try again"
+                                },
+                                colors,
+                                cx,
+                            )
+                            .track_focus(&self.choose_focus)
+                            .on_click(
+                                cx.listener(|this, _, window, cx| this.load_device(window, cx)),
+                            ),
                         )
                         .child(
                             Button::new("local")
