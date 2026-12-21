@@ -151,7 +151,7 @@ fn first_launch_and_rename_keep_the_fingerprint_and_selected_files(cx: &mut Test
     cx.update_window(handle.into(), |_, window, cx| {
         window.render_frame(cx);
         assert_eq!(window.find("title").label(), Some("Welcome to Skiet"));
-        assert_eq!(window.find("fingerprint").label(), Some(label.as_str()));
+        assert_eq!(window.find("fingerprint").value(), Some(label.as_str()));
         window.press(select_all, cx);
         window.press("backspace", cx);
         window.press("enter", cx);
@@ -182,7 +182,7 @@ fn first_launch_and_rename_keep_the_fingerprint_and_selected_files(cx: &mut Test
         window.render_frame(cx);
         window.click("device", cx);
         assert_eq!(window.find("title").label(), Some("This computer"));
-        assert_eq!(window.find("fingerprint").label(), Some(label.as_str()));
+        assert_eq!(window.find("fingerprint").value(), Some(label.as_str()));
         window.press(select_all, cx);
         window.input("Discard", cx);
         window.click("cancel", cx);
@@ -198,7 +198,7 @@ fn first_launch_and_rename_keep_the_fingerprint_and_selected_files(cx: &mut Test
         window.render_frame(cx);
         assert_eq!(window.find("summary").label(), Some("1 file, 5 B"));
         window.click("device", cx);
-        assert_eq!(window.find("fingerprint").label(), Some(label.as_str()));
+        assert_eq!(window.find("fingerprint").value(), Some(label.as_str()));
     })
     .unwrap();
     assert_eq!(device.reopen().name.as_deref(), Some("Desk"));

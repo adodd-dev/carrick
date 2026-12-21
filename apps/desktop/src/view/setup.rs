@@ -263,7 +263,7 @@ impl Desktop {
                                     .id("fingerprint")
                                     .test_support()
                                     .role(Role::Label)
-                                    .aria_label(format!("Device fingerprint {fingerprint}"))
+                                    .aria_value(format!("Device fingerprint {fingerprint}"))
                                     .text_size(px(15.))
                                     .font_weight(FontWeight::MEDIUM)
                                     .child(fingerprint),
